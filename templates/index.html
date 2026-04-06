@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EstiMate | AI Real Estate Predictor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <main class="container">
+        <header class="header">
+            <div class="logo">
+                <i data-lucide="home" class="logo-icon"></i>
+                <h1>EstiMate</h1>
+            </div>
+            <p class="subtitle">HOUSE PRICE PREDICTION</p>
+        </header>
+
+        <div class="glass-panel main-panel">
+            <div class="panel-left">
+                <h2>Predict House Price</h2>
+                <p class="form-desc">Enter the property details below to instantly receive an AI-powered valuation using
+                    our advanced linear regression model.</p>
+
+                <form id="prediction-form">
+                    <div class="input-group">
+                        <label for="sqft_living">
+                            <i data-lucide="maximize"></i> Square Footage (SqFt)
+                        </label>
+                        <input type="number" id="sqft_living" name="sqft_living" placeholder="e.g. 2500" required
+                            min="100">
+                    </div>
+
+                    <div class="input-row">
+                        <div class="input-group">
+                            <label for="bedrooms">
+                                <i data-lucide="bed"></i> Bedrooms
+                            </label>
+                            <input type="number" id="bedrooms" name="bedrooms" placeholder="e.g. 4" required min="1">
+                        </div>
+
+                        <div class="input-group">
+                            <label for="bathrooms">
+                                <i data-lucide="bath"></i> Bathrooms
+                            </label>
+                            <input type="number" id="bathrooms" name="bathrooms" placeholder="e.g. 2.5" step="0.5"
+                                required min="1">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="primary-btn" id="submit-btn">
+                        <span class="btn-text">Calculate Value</span>
+                        <i data-lucide="arrow-right" class="btn-icon"></i>
+                        <span class="loader hidden"></span>
+                    </button>
+                </form>
+            </div>
+
+            <div class="panel-right">
+                <div class="result-card">
+                    <div class="result-header">
+                        <i data-lucide="trending-up" class="result-icon"></i>
+                        <h3>Estimated Value</h3>
+                    </div>
+
+                    <div class="price-display placeholder" id="price-display">
+                        <span class="currency">$</span>
+                        <span class="amount">--</span>
+                    </div>
+
+                    <div class="prediction-stats hidden" id="prediction-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Model Confidence</span>
+                            <span class="stat-value">High</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Model Type</span>
+                            <span class="stat-value">Linear Reg</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // Handle Form Submission
+        document.getElementById('prediction-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const sqft = document.getElementById('sqft_living').value;
+            const beds = document.getElementById('bedrooms').value;
+            const baths = document.getElementById('bathrooms').value;
+
+            const btnText = document.querySelector('.btn-text');
+            const btnIcon = document.querySelector('.btn-icon');
+            const loader = document.querySelector('.loader');
+            const priceDisplay = document.getElementById('price-display');
+            const priceAmount = priceDisplay.querySelector('.amount');
+            const stats = document.getElementById('prediction-stats');
+
+            // UI Loading state
+            btnText.classList.add('hidden');
+            btnIcon.classList.add('hidden');
+            loader.classList.remove('hidden');
+            priceDisplay.classList.add('loading');
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sqft_living: sqft,
+                        bedrooms: beds,
+                        bathrooms: baths
+                    })
+                });
+
+                const data = await response.json();
+
+                // Simulate slightly longer network delay for effect
+                setTimeout(() => {
+                    if (data.success) {
+                        // Format number to currency
+                        const formattedPrice = new Intl.NumberFormat('en-US', {
+                            maximumFractionDigits: 0
+                        }).format(data.prediction);
+
+                        priceAmount.textContent = formattedPrice;
+                        priceDisplay.classList.remove('placeholder');
+                        priceDisplay.classList.add('success-pop');
+
+                        // remove class after animation
+                        setTimeout(() => priceDisplay.classList.remove('success-pop'), 400);
+
+                        stats.classList.remove('hidden');
+                        stats.classList.add('fade-in');
+                    } else {
+                        alert("Error: " + data.error);
+                    }
+
+                    // Reset Load State
+                    btnText.classList.remove('hidden');
+                    btnIcon.classList.remove('hidden');
+                    loader.classList.add('hidden');
+                    priceDisplay.classList.remove('loading');
+                }, 800);
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert("Failed to connect to the server.");
+                btnText.classList.remove('hidden');
+                btnIcon.classList.remove('hidden');
+                loader.classList.add('hidden');
+                priceDisplay.classList.remove('loading');
+            }
+        });
+    </script>
+</body>
+
+</html>
